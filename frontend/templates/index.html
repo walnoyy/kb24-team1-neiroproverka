@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>НейроПроверка — автоматическая оценка студенческих работ</title>
+    <!-- HTMX: формы отправляются без перезагрузки страницы -->
+    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <style>
+        :root {
+            --accent: #4f46e5;
+            --accent-dark: #3730a3;
+            --bg: #f5f6fb;
+            --card: #ffffff;
+            --text: #1f2430;
+            --muted: #6b7280;
+            --error-bg: #fef2f2;
+            --error-border: #fca5a5;
+            --error-text: #b91c1c;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+        header {
+            background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+            color: #fff;
+            padding: 28px 24px;
+        }
+        header h1 { margin: 0 0 6px; font-size: 26px; }
+        header p { margin: 0; opacity: .85; }
+        main {
+            max-width: 960px;
+            margin: 24px auto 60px;
+            padding: 0 16px;
+            display: grid;
+            gap: 20px;
+        }
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px 24px;
+            box-shadow: 0 1px 4px rgba(16, 24, 40, .08);
+        }
+        .card h2 { margin-top: 0; font-size: 18px; }
+        .hint { color: var(--muted); font-size: 13px; margin: 4px 0 14px; }
+        input[type="file"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            background: #fff;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+        button {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 11px 22px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        button:hover { background: var(--accent-dark); }
+        button:disabled { opacity: .6; cursor: wait; }
+        .error {
+            background: var(--error-bg);
+            border: 1px solid var(--error-border);
+            color: var(--error-text);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin: 10px 0;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        th { background: #f3f4f6; }
+        .score-good { color: #15803d; font-weight: 600; }
+        .score-mid  { color: #b45309; font-weight: 600; }
+        .score-bad  { color: #b91c1c; font-weight: 600; }
+        .download-btn {
+            display: inline-block;
+            margin-top: 14px;
+            background: #15803d;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 8px;
+            padding: 11px 22px;
+            font-size: 15px;
+        }
+        .download-btn:hover { background: #166534; }
+        .htmx-indicator { display: none; }
+        .htmx-request .htmx-indicator,
+        .htmx-request.htmx-indicator { display: inline-block; }
+        .spinner {
+            display: inline-block;
+            width: 16px; height: 16px;
+            border: 3px solid #c7d2fe;
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        footer { text-align: center; color: var(--muted); font-size: 12px; padding-bottom: 30px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🧠 НейроПроверка</h1>
+    <p>Автоматическая оценка развернутых ответов и эссе по вашим критериям (локальная модель Llama-3 через Ollama)</p>
+</header>
+
+<main>
+
+    <!-- ================= ШАГ 1. Критерии оценки (ФТ-01) ================= -->
+    <section class="card">
+        <h2>Шаг 1. Загрузите критерии оценки</h2>
+        <p class="hint">Форматы: TXT или DOCX. Опишите рубрикатор: баллы за раскрытие темы, структуру, аргументацию и т.д.</p>
+
+        <form hx-post="/upload-rubric"
+              hx-target="#rubric-list"
+              hx-swap="outerHTML"
+              hx-enctype="multipart/form-data">
+            <input type="file" name="file" accept=".txt,.docx" required>
+            <button type="submit">Загрузить критерии</button>
+            <span class="htmx-indicator spinner" aria-label="Загрузка..."></span>
+        </form>
+
+        <!-- Сюда HTMX подставит fragment со списком рубриков (partials/rubric_list.html) -->
+        {% include "partials/rubric_list.html" %}
+    </section>
+
+    <!-- ================= ШАГ 2. Ответы студентов (ФТ-02) ================= -->
+    <section class="card">
+        <h2>Шаг 2. Загрузите ответы студентов</h2>
+        <p class="hint">
+            Форматы: CSV (колонки «ФИО» и «Ответ»), DOCX (абзац = работа) или TXT (работы через пустую строку).<br>
+            ⚠️ ФИО студентов автоматически заменяются на student_001, student_002 … перед отправкой в модель —
+            персональные данные не покидают ваш компьютер.
+        </p>
+
+        <form hx-post="/check"
+              hx-target="#results"
+              hx-swap="innerHTML"
+              hx-enctype="multipart/form-data">
+            <label for="rubric_id"><b>Критерии для проверки:</b></label>
+            <select id="rubric_id" name="rubric_id" required>
+                {% if rubrics %}
+                    {% for r in rubrics %}
+                        <option value="{{ r.id }}">Рубрика №{{ r.id }} — {{ r.text[:60] }}…</option>
+                    {% endfor %}
+                {% else %}
+                    <option value="" disabled selected>Сначала загрузьте файл с критериями ↑</option>
+                {% endif %}
+            </select>
+
+            <input type="file" name="answers_file" accept=".csv,.docx,.txt" required>
+            <button type="submit">🚀 Проверить работы</button>
+            <span class="htmx-indicator spinner"></span>
+            <span class="hint" hidden-on="htmx:beforeRequest">идёт оценка, это может занять до 30 секунд на работу…</span>
+        </form>
+    </section>
+
+    <!-- ================= Результаты + скачивание CSV (ФТ-04/05) ================= -->
+    <section class="card" id="results-card">
+        <h2>Результаты проверки</h2>
+        <div id="results">
+            {% if error %}<div class="error">{{ error }}</div>{% endif %}
+            <p class="hint">Здесь появится таблица с баллами и комментариями, а также ссылка на скачивание CSV-отчёта.</p>
+        </div>
+    </section>
+
+</main>
+
+<footer>Учебный MVP-проект «НейроПроверка» · FastAPI + Jinja2 + HTMX + PostgreSQL + Ollama</footer>
+
+</body>
+</html>

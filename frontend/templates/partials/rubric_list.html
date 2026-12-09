@@ -1,0 +1,31 @@
+{#
+    partials/rubric_list.html — HTML-фрагмент со списком загруженных критериев.
+    Возвращается роутом POST /upload-rubric и заменяет этот же блок через HTMX
+    (hx-target="#rubric-list", hx-swap="outerHTML") без перезагрузки страницы.
+#}
+<div id="rubric-list">
+    {% if error %}
+        <div class="error">{{ error }}</div>
+    {% endif %}
+
+    {% if rubrics %}
+        <p class="hint">✅ Загруженные критерии (последние {{ rubrics|length }}):</p>
+        <table>
+            <thead>
+                <tr><th>ID</th><th>Начало текста</th><th>Дата загрузки</th></tr>
+            </thead>
+            <tbody>
+                {% for r in rubrics %}
+                <tr>
+                    <td>№{{ r.id }}</td>
+                    <td>{{ r.text[:100] }}{% if r.text|length > 100 %}…{% endif %}</td>
+                    <td>{{ r.created_at.strftime("%d.%m.%Y %H:%M") if r.created_at else "—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="hint">Обновите страницу, чтобы свежая рубрика появилась в выпадающем списке шага 2.</p>
+    {% else %}
+        <p class="hint">Критерии ещё не загружены.</p>
+    {% endif %}
+</div>

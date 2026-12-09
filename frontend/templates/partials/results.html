@@ -1,0 +1,53 @@
+{#
+    partials/results.html — HTML-фрагмент с результатами проверки.
+    Возвращается роутом POST /check и подставляется в #results через HTMX.
+
+    Содержит:
+      * сообщение об ошибке (в т.ч. таймаут Ollama 30 секунд — ФТ-05);
+      * таблицу «анонимный ID / балл / комментарий с цитатами»;
+      * кнопку скачивания CSV-отчёта (ФТ-04).
+#}
+{% if error %}
+    <div class="error">
+        {{ error }}
+        <br><b>Вы можете повторить попытку</b> — просто отправьте форму ещё раз.
+    </div>
+{% elif rows %}
+    <table>
+        <thead>
+            <tr>
+                <th>ID студента</th>
+                <th>Балл</th>
+                <th>Комментарий с цитатами</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td><b>{{ row.student_id }}</b></td>
+                <td>
+                    {% if row.score is not none %}
+                        <span class="{{ 'score-good' if row.score >= 70 else ('score-mid' if row.score >= 40 else 'score-bad') }}">
+                            {{ row.score|int }} / 100
+                        </span>
+                    {% else %}
+                        <span class="score-bad">не оценено</span>
+                    {% endif %}
+                </td>
+                <td>{{ row.comment if row.comment else row.error }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% if csv_url %}
+        <a class="download-btn" href="{{ csv_url }}" download>⬇️ Скачать CSV-отчёт</a>
+    {% endif %}
+
+    <p class="hint">
+        Исходные тексты ответов будут автоматически удалены из базы данных через 24 часа;
+        останутся только анонимные ID, баллы и комментарии.
+    </p>
+{% else %}
+    <p class="hint">Результатов пока нет — загрузите файлы и нажмите «Проверить работы».</p>
+{% endif %}

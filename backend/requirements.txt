@@ -1,0 +1,24 @@
+# --- Веб-фреймворк и сервер ---
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+
+# --- Шаблоны Jinja2 (HTML-интерфейс) ---
+jinja2==3.1.4
+python-multipart==0.0.19          # приём загружаемых файлов в FastAPI
+
+# --- База данных PostgreSQL через SQLAlchemy ---
+sqlalchemy==2.0.36
+psycopg2-binary==2.9.10           # драйвер PostgreSQL
+
+# --- Валидация данных (Pydantic входит в fastapi, фиксируем явно) ---
+pydantic==2.10.4
+
+# --- HTTP-клиент для обращения к локальному Ollama API ---
+httpx==0.28.1
+
+# --- Обработка файлов: CSV и DOCX ---
+pandas==2.2.3
+python-docx==1.1.2
+
+# --- Фоновые задачи по расписанию (автоудаление текстов через 24 часа) ---
+apscheduler==3.10.4
