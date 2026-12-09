@@ -7,11 +7,11 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 
 # Устанавливаем зависимости сначала — этот слой кэшируется Docker
-COPY requirements.txt .
+COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Копируем код приложения и шаблоны фронтенда
-# (контекст сборки в docker-compose.yml задан как "":, поэтому пути относительные)
+# (контекст сборки — корень проекта, поэтому пути полные)
 COPY backend/app ./app
 COPY frontend/templates ./templates
 

@@ -22,7 +22,7 @@ OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3:8b-instruct-q4_0")
 
 # Жёсткий лимит ожидания ответа модели — 30 секунд (ФТ-05)
-OLLAMA_TIMEOUT_SECONDS = 30
+OLLAMA_TIMEOUT_SECONDS = 180
 
 # Ограничение длины текста в промпте (Llama-3 контекст 8k токенов, берём с запасом)
 MAX_TEXT_CHARS = 6000

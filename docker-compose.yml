@@ -1,14 +1,5 @@
-# docker-compose.yml — запуск всех сервисов «НейроПроверка» одной командой:
-#   docker-compose up --build
-#
-# Сервисы:
-#   db      — PostgreSQL (хранение рубрик и результатов проверки)
-#   ollama  — локальная языковая модель Llama-3-8B-Instruct
-#   web     — FastAPI-приложение (backend + HTML-фронтенд на Jinja2/HTMX)
-
 services:
 
-  # ---------- База данных PostgreSQL ----------
   db:
     image: postgres:16-alpine
     container_name: neuro_db
@@ -19,45 +10,47 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-neuroproverka}
     volumes:
       - pgdata:/var/lib/postgresql/data
-    healthcheck:                     # ждём полной готовности БД перед стартом web
+    ports:
+      - "5432:5432"
+    healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-neuro} -d ${POSTGRES_DB:-neuroproverka}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  # ---------- Локальная языковая модель (Ollama) ----------
   ollama:
     image: ollama/ollama:latest
     container_name: neuro_ollama
     restart: unless-stopped
     volumes:
-      - ollama_data:/root/.ollama    # кэш моделей, чтобы не качать их каждый раз
+      - ollama_data:/root/.ollama
     ports:
       - "11434:11434"
-    # После первого запуска выполните один раз (или оставьте команду ниже):
-    #   docker exec -it neuro_ollama ollama pull llama3:8b-instruct-q4_0
+    healthcheck:
+      test: ["CMD-SHELL", "ollama --version || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # ---------- Веб-приложение FastAPI ----------
   web:
     build:
-      context: .                     # контекст — корень проекта (нужны backend/ и frontend/)
+      context: .
       dockerfile: backend/Dockerfile
     container_name: neuro_web
     restart: unless-stopped
     depends_on:
       db:
-        condition: service_healthy   # стартуем только когда PostgreSQL готова
+        condition: service_healthy
       ollama:
         condition: service_started
     environment:
+      TEMPLATES_DIR: /app/templates
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-neuro}:${POSTGRES_PASSWORD:-neuro_password}@db:5432/${POSTGRES_DB:-neuroproverka}
       OLLAMA_BASE_URL: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3:8b-instruct-q4_0}
     ports:
       - "${APP_PORT:-8000}:8000"
-    volumes:
-      - ./frontend/templates:/app/templates   # шаблоны без пересборки образа
 
 volumes:
-  pgdata:        # данные PostgreSQL
-  ollama_data:   # модели Ollama
+  pgdata:
+  ollama_data:

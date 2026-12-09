@@ -126,7 +126,8 @@
         <form hx-post="/upload-rubric"
               hx-target="#rubric-list"
               hx-swap="outerHTML"
-              hx-enctype="multipart/form-data">
+              hx-on::after-request="location.reload()"
+              enctype="multipart/form-data">
             <input type="file" name="file" accept=".txt,.docx" required>
             <button type="submit">Загрузить критерии</button>
             <span class="htmx-indicator spinner" aria-label="Загрузка..."></span>
@@ -148,7 +149,7 @@
         <form hx-post="/check"
               hx-target="#results"
               hx-swap="innerHTML"
-              hx-enctype="multipart/form-data">
+              enctype="multipart/form-data">
             <label for="rubric_id"><b>Критерии для проверки:</b></label>
             <select id="rubric_id" name="rubric_id" required>
                 {% if rubrics %}
@@ -156,14 +157,14 @@
                         <option value="{{ r.id }}">Рубрика №{{ r.id }} — {{ r.text[:60] }}…</option>
                     {% endfor %}
                 {% else %}
-                    <option value="" disabled selected>Сначала загрузьте файл с критериями ↑</option>
+                    <option value="" disabled selected>Сначала загрузите файл с критериями ↑</option>
                 {% endif %}
             </select>
 
             <input type="file" name="answers_file" accept=".csv,.docx,.txt" required>
             <button type="submit">🚀 Проверить работы</button>
             <span class="htmx-indicator spinner"></span>
-            <span class="hint" hidden-on="htmx:beforeRequest">идёт оценка, это может занять до 30 секунд на работу…</span>
+            <span class="hint">идёт оценка, это может занять до 30 секунд на работу…</span>
         </form>
     </section>
 
